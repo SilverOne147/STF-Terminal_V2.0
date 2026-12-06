@@ -6,5 +6,5 @@ window.STONE_CONFIG = {
   supabaseAnonKey: "sb_publishable_QXfkpFf2LThrAuMov4CI9A_sfJE1hPo",
   // Только для локального режима: укажите СВОЙ статик для локальных прав администратора.
   // Это не создаёт облачные права в Supabase. Встроенных тестовых аккаунтов нет.
-  localAdminStatics: [376117]
+  localAdminStatics: []
 };
