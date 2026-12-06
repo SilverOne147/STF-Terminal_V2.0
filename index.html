@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#0e2432">
+<meta name="description" content="STONE FAMILY Terminal — система контрактных отчётов и премий семьи.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>STONE FAMILY — TERMINAL V5</title>
+<link rel="stylesheet" href="css/styles.css?v=5.4-premium">
+</head>
+<body>
+
+<!-- Visual styles fully managed by css/styles.css (premium redesign) -->
+<style>
+  /* Minimal critical overrides only */
+  .app-hidden { display: none !important; }
+</style>
+
+
+<div id="auth-layer" class="auth-layer">
+  <div class="auth-card">
+    <div class="auth-brand"><img src="assets/stone-family-mark.svg" alt="STONE FAMILY"><h1>STONE <span>FAMILY</span></h1></div>
+    <section id="auth-login">
+      <h2>Вход в систему</h2>
+      <input id="auth-email" type="email" placeholder="Электронная почта" autocomplete="username">
+      <input id="auth-password" type="password" placeholder="Пароль" autocomplete="current-password">
+      <button class="btn" onclick="loginUser()">Войти</button>
+      <div class="auth-links"><button class="link-btn" onclick="showAuthPanel('register')">Создать аккаунт</button><button class="link-btn" onclick="showAuthPanel('recover')">Забыли пароль?</button></div>
+    </section>
+    <section id="auth-register" class="app-hidden">
+      <h2>Регистрация</h2>
+      <input id="reg-name" placeholder="Имя и фамилия в игре">
+      <input id="reg-static" inputmode="numeric" maxlength="12" placeholder="Ваш игровой статик">
+      <input id="reg-email" type="email" placeholder="Электронная почта">
+      <input id="reg-password" type="password" minlength="8" placeholder="Пароль (не менее 8 символов)">
+      <button class="btn" onclick="registerUser()">Зарегистрироваться</button>
+      <div class="auth-links"><button class="link-btn" onclick="showAuthPanel('login')">Назад ко входу</button></div>
+    </section>
+    <section id="auth-recover" class="app-hidden">
+      <h2>Восстановление пароля</h2>
+      <input id="recover-email" type="email" placeholder="Почта аккаунта">
+      <button class="btn" onclick="recoverPassword()">Отправить ссылку восстановления</button>
+      <div class="auth-links"><button class="link-btn" onclick="showAuthPanel('login')">Назад ко входу</button></div>
+
+    </section>
+    <section id="auth-reset" class="app-hidden">
+      <h2>Новый пароль</h2>
+      <input id="reset-password" type="password" minlength="8" placeholder="Новый пароль">
+      <button class="btn" onclick="setNewPassword()">Сохранить пароль</button>
+    </section>
+    <p class="auth-hint" id="auth-message" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+
+
+<div class="splash-screen" id="splash-screen">
+  <div class="splash-logo"><img src="assets/stone-family-mark.svg" alt="Эмблема Stone Family"></div>
+  <div class="splash-title">STONE <span>FAMILY</span><small class="terminal-mark">- TERMINAL</small></div>
+  <div class="splash-subtitle">Панель управления семьи</div>
+</div>
+
+<header id="app-header" class="app-hidden">
+  <h1 class="brand-lockup"><img src="assets/stone-family-mark.svg" class="header-brand-mark" alt="Эмблема Stone Family"><span class="brand-name">STONE <em>FAMILY</em></span><small class="terminal-mark">- TERMINAL</small></h1>
+  <div class="header-actions">
+    <div class="header-user" id="header-identity"><span class="identity-dot"></span><span class="identity-copy"><small>ВЫ ВОШЛИ КАК</small><strong id="header-user-label">—</strong></span></div>
+    <button class="btn btn-outline header-logout" onclick="logoutUser()">Выйти</button>
+    <button class="burger-menu" onclick="toggleMenu()" aria-label="Открыть меню">☰</button>
+  </div>
+  <div class="header-weekline">Рабочая неделя: <strong id="header-week">—</strong></div>
+</header>
+
+<nav id="main-nav" class="app-hidden">
+  <button data-page="profile" class="active" data-roles="admin,deputy,member">👤 Личный кабинет</button>
+  <button data-page="report-submit" data-roles="admin,deputy,member">📝 Отчёты</button>
+  <button data-page="approvals" data-roles="admin,deputy">📋 Проверка отчётов <span id="pending-nav-badge" class="pending-count"></span></button>
+  <button data-page="dashboard" data-roles="admin,deputy">📊 Калькулятор</button>
+  <button data-page="participants" data-roles="admin,deputy">👥 Участники</button>
+  <button data-page="week" data-roles="admin,deputy">📅 Рабочая неделя</button>
+  <button data-page="management" data-roles="admin">⚙️ Управление</button>
+</nav>
+
+<main id="app-main" class="app-hidden">
+
+  <section class="page" id="page-profile">
+    <div class="card">
+      <h2>Личный кабинет</h2>
+      <div class="profile-hero id-card-shell"><div class="id-card-top"><img src="assets/stone-family-mark.svg" class="id-card-logo" alt="STONE FAMILY"><div><div class="help">STONE FAMILY · MEMBER IDENTIFICATION</div><h3>СЛУЖЕБНОЕ УДОСТОВЕРЕНИЕ</h3></div></div>
+        <div class="profile-summary">
+          <div class="profile-avatar" id="me-avatar" style="display:none">SF</div>
+          <h3 id="me-name">Участник</h3>
+          <div class="profile-stat">Статик: <b id="me-static">—</b></div>
+          <div class="profile-stat">Ранг: <b id="me-rank">—</b></div>
+          <div class="profile-stat">Роль участника: <b id="me-doprank">—</b></div>
+          <div class="profile-stat" id="me-permissions-row">Полномочия: <b id="me-role">Участник</b></div>
+          <div class="profile-stat">Статус: <b id="me-status">Активен</b></div>
+        </div>
+        <div>
+          <div class="profile-stats">
+            <div class="profile-statbox">Премия за неделю<b id="me-week-money">0 $</b></div><div class="profile-statbox lifetime-box">Заработано за всё время<b id="me-lifetime-money">0 $</b></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2>Быстрые действия</h2>
+            <div class="toolbar">
+              <button class="btn" onclick="openPage('report-submit');showReportTab('form')">📝 Подать отчёт</button>
+              <button class="btn btn-outline" onclick="openPage('report-submit');showReportTab('history')">📨 История отчётов</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h2>Активные контракты недели</h2><div id="profile-active-contracts"><p class="empty">Загрузка...</p></div></div>
+  </section>
+
+  <section class="page" id="page-report-submit">
+    <div class="toolbar report-tabs"><button class="btn" id="report-tab-form" onclick="showReportTab('form')">Подать отчёт</button><button class="btn btn-outline" id="report-tab-history" onclick="showReportTab('history')">История отчётов</button></div>
+    <div id="report-form-panel"><div class="card report-form">
+      <h2>Сдать отчёт по контракту</h2>
+      <div class="form-group"><label>Направление контракта</label>
+        <select id="report-direction" onchange="updateReportActions()">
+          <option value="goods">✈️ Товары с самолёта</option><option value="metallurgy">⛏️ Металлургия</option><option value="atelier">👗 Ателье</option>
+        </select>
+      </div>
+      <div class="contract-status-panel" id="report-contract-status"><b>Состояние контракта</b><span>Загрузка...</span></div>
+      <div class="form-group"><label>Действие</label>
+        <select id="report-action" onchange="updateReportActions()">
+          <option value="activate">✅ Активировал</option><option value="loaded">📦 Погрузил</option><option value="deliver">🚛 Доставил</option>
+        </select>
+      </div>
+      <div class="form-group" id="report-metal-group" style="display:none"><label>Тип металла</label>
+        <select id="report-metal" onchange="updateReportActions()"><option>Олово</option><option>Золото</option><option>Железо</option><option>Медь</option><option>Серебро</option></select>
+        <small class="help" id="report-metal-hint"></small>
+      </div>
+      <div class="form-group" id="report-quantity-group" style="display:none"><label>Количество комплектов</label><input id="report-quantity" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+      <div class="form-group" id="report-helpers-group" style="display:none"><label>Кто помогал грузить? (можно выбрать нескольких)</label><select id="report-helpers" multiple size="5"></select><small class="help">Фонд погрузки 40 000 $ делится поровну между вами и выбранными помощниками. Если никого не выбрать — вся сумма ваша.</small></div>
+      <div class="form-group"><label>Доказательство (скриншот)</label>
+        <label class="report-upload" for="report-proof"><span>📸 Нажмите, чтобы выбрать скриншот</span><img id="report-preview" class="app-hidden" alt="Предпросмотр"></label>
+        <input id="report-proof" type="file" accept="image/jpeg,image/png,image/webp" class="app-hidden" onchange="previewReportProof(event)">
+      </div>
+      <button class="btn" id="report-submit-btn" onclick="submitReport()">Отправить на проверку</button>
+      
+    </div></div>
+    <div id="report-history-panel" class="app-hidden"><div class="card"><h2>История отчётов</h2><div id="my-reports-list"><p class="empty">Загрузка...</p></div><div id="my-report-archives"></div></div></div>
+  </section>
+
+  <section class="page" id="page-approvals">
+    <div class="card"><h2>Активные контракты</h2><p class="help">Прогресс сохраняется между днями и неделями. Выплата начисляется только после закрытия.</p><div id="active-contracts-list"></div></div>
+    <div class="card"><h2>Очередь проверки <span id="pending-report-count" class="pending-count"></span></h2><div id="approval-list"><p class="empty">Загрузка...</p></div></div>
+    <div class="card"><h2>Закрытые контракты и начисления</h2><p class="help">Администратор и заместители могут исправить ошибочную запись. Все изменения отражаются в калькуляторе.</p><div id="completed-contracts-list"></div></div>
+  </section>
+
+  <section class="page" id="page-dashboard">
+    <div class="card">
+      <h2>СВОДКА НЕДЕЛИ</h2>
+      <div class="grid-stats">
+        <div class="stat big"><div class="label">Общая прибыль</div><div class="value" id="d-profit">0 $</div></div>
+        <div class="stat big"><div class="label">Выплаты участникам</div><div class="value" id="d-fund">0 $</div></div>
+        <div class="stat big"><div class="label">Остаток в казну</div><div class="value" id="d-balance">0 $</div></div>
+        <div class="stat"><div class="label">Получателей</div><div class="value" id="d-recipients">0</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>ВЕДОМОСТЬ ВЫПЛАТ</h2>
+      <div class="table-wrap desktop-table">
+        <table>
+          <thead><tr><th style="text-align:center;">Статик</th><th style="text-align:left;">Участник</th><th style="text-align:center;">Ранг</th><th style="text-align:center;">Итог к выплате</th></tr></thead>
+          <tbody id="payouts-body"><tr><td colspan="4" class="empty">Пока никто не получает премию</td></tr></tbody>
+        </table>
+      </div>
+      <div class="mobile-cards" id="payouts-mobile"></div>
+
+      <div class="export-panel">
+        <h3>Экспорт для выдачи премий</h3>
+        <div class="export-preview" id="export-preview">Загрузка...</div>
+        <div class="toolbar" style="margin:0;">
+          <button class="btn btn-green" onclick="copyExport()">📋 Скопировать</button>
+          <button class="btn btn-outline" onclick="downloadExport()">📥 Скачать .txt</button>
+        </div>
+        <p class="help">Первая строка — заголовок для Majestic. Участники без статика игнорируются.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-participants">
+    <div class="toolbar" style="margin-bottom:20px;">
+      <select id="search-type" style="max-width:120px; background:var(--bg-panel-2); color:var(--text); border:1px solid var(--text-muted);">
+        <option value="name">По имени</option>
+        <option value="static">По статику</option>
+        <option value="rank">По рангу</option>
+      </select>
+      <input type="text" id="search-participant" placeholder="Введите значение..." oninput="renderParticipants()" style="max-width:300px;">
+      <button class="btn" onclick="openAddModal()">+ Добавить участника</button>
+      <button class="btn btn-outline" onclick="toggleRoleManager()">+ Добавить роль</button>
+    </div>
+    <div class="card app-hidden" id="custom-doprank-management"><h2>Роли участников</h2><div class="form-row"><input id="new-custom-doprank" placeholder="Название новой роли"><button class="btn" onclick="addCustomDoprank()">Создать роль</button></div><div id="custom-doprank-list"></div></div><div id="participants-container"></div>
+  </section>
+
+  <section class="page" id="page-week">
+    <div class="card week-intro-card">
+      <div class="flex-between"><div><h2>РАБОЧАЯ НЕДЕЛЯ</h2><p class="help">Направления создаются при принятии активации контракта. Участники и их вклад добавляются из проверенных отчётов. Руководство может вручную корректировать таблицы.</p></div><span class="week-live-tag">LIVE · WEEK</span></div>
+      <div class="week-add-actions"><button class="btn btn-outline" onclick="addDirectionBlock('Металлургия')">+ Металлургия</button><button class="btn btn-outline" onclick="addDirectionBlock('Товары')">+ Товары</button><button class="btn btn-outline" onclick="addDirectionBlock('Ателье')">+ Ателье</button></div>
+    </div>
+    <div id="directions-container" class="week-directions-container"><p class="empty">Направления появятся после принятия отчётов об активации.</p></div>
+  </section>
+
+  <section class="page" id="page-management">
+    <div class="toolbar"><button class="btn btn-outline" onclick="showManagementTab('settings')">Настройки</button><button class="btn btn-outline" onclick="showManagementTab('data')">Данные и архив</button></div>
+    <div id="management-settings">
+    <div class="card">
+      <h2>НАСТРОЙКИ НЕДЕЛИ</h2>
+      <div class="form-row">
+        <div><label>Начало недели</label><input type="date" id="s-start-date" onchange="saveSettings()"></div>
+        <div><label>Конец недели</label><input type="text" id="s-end-date" readonly></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>КОЭФФИЦИЕНТЫ РАНГОВ</h2>
+      <p class="help">Настройте множитель для каждого ранга (от 0 до 1).</p>
+      <div class="coeff-grid" id="rank-coeffs-body"></div>
+      <div style="margin-top:15px;"><button class="btn btn-green" onclick="saveCoeffs()">Сохранить коэффициенты</button></div>
+    </div>
+    <div class="card">
+      <h2>ДОЛИ КОНТРАКТА В ФОНД ПРЕМИЙ</h2>
+      <p class="help">Значение 0.8 означает 80% в премиальный фонд; оставшиеся 20% остаются в казне. Допустимый диапазон: от 0 до 1.</p>
+      <div class="form-row">
+        <div><label>Металлургия</label><input type="number" min="0" max="1" step="0.01" id="s-metall" onchange="saveSettings()"></div>
+        <div><label>Товары</label><input type="number" min="0" max="1" step="0.01" id="s-goods" onchange="saveSettings()"></div>
+        <div><label>Ателье</label><input type="number" min="0" max="1" step="0.01" id="s-atelier" onchange="saveSettings()"></div>
+      </div>
+    </div>
+    </div>
+    <div id="management-data" class="app-hidden">
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:15px;">
+        <h2 style="margin:0;">АРХИВЫ</h2>
+        <button class="btn btn-danger" style="padding:6px 10px; min-height:auto; font-size:12px;" onclick="confirmClearArchive()">🗑 Удалить все недели</button>
+      </div>
+      <div id="week-history"><p class="empty">Архив пока пуст</p></div>
+    </div>
+    <div class="card">
+      <h2>ЭКСПОРТ / ИМПОРТ / ОЧИСТКА</h2>
+      <div class="toolbar">
+        <button class="btn" onclick="exportData()">💾 Экспорт в JSON</button>
+        <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">📂 Импорт из JSON</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+        <button class="btn btn-blue" onclick="resetToDefaults()">🔄 Сбросить список участников</button>
+        <button class="btn btn-danger" onclick="newWeek()">🔄 Начать новую неделю</button>
+        <button class="btn btn-danger" onclick="confirmClearAll()">🗑 Очистить всё</button>
+      </div>
+    </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="add-modal">
+  <div class="modal-content">
+    <h2>Новый участник</h2>
+    <div class="modal-form">
+      <div><label>Имя</label><input type="text" id="m-name" placeholder="Например: John Stone"></div>
+      <div><label>Статик (обязательно)</label><input type="text" id="m-static" placeholder="6 цифр"></div>
+      <div><label>Ранг</label><input type="number" id="m-rank" value="1" min="0" max="10"></div>
+      <div>
+        <label>Статус</label>
+        <select id="m-status" onchange="toggleReasonField()">
+          <option value="Активен">Активен</option><option value="Твинк">Твинк</option>
+          <option value="Отпуск">Отпуск</option><option value="ЧС">ЧС</option>
+        </select>
+      </div>
+      <div id="m-reason-wrap" style="display:none;"><label>Причина (для ЧС)</label><input type="text" id="m-reason" placeholder="Причина..."></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeAddModal()">Отмена</button>
+      <button class="btn" onclick="saveNewParticipant()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка подтверждения удаления -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-content">
+    <h2 id="confirm-title">Вы уверены?</h2>
+    <p id="confirm-text" style="margin-bottom:20px; color:var(--text-muted); line-height:1.5;"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeConfirmModal()">Отмена</button>
+      <button class="btn btn-danger" id="confirm-btn">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="welcome-overlay app-hidden" id="welcome-overlay" aria-live="polite"><div class="welcome-card"><img src="assets/stone-family-mark.svg" alt="STONE FAMILY"><div class="welcome-kicker">STONE FAMILY · TERMINAL</div><div class="welcome-title">ДОБРО ПОЖАЛОВАТЬ</div><div class="welcome-name" id="welcome-name">Участник</div><div class="welcome-line"></div></div></div>
+<div class="toast" id="toast"></div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=5.3.1"></script>
+
+
+
+<script src="js/core.js?v=5.3.1"></script>
+<script src="js/reports.js?v=5.3.1"></script>
+<script src="js/calculator.js?v=5.3.1"></script>
+</body>
+</html>
